@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Reembolso KM - Moto</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --card2: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #22c55e;
+      --danger: #ef4444;
+      --accent: #38bdf8;
+      --border: #374151;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #020617, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { font-size: 1.6rem; margin: 0 0 6px; }
+    p.subtitle { margin: 0 0 20px; color: var(--muted); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+      .full { grid-column: 1 / -1; }
+    }
+    .card {
+      background: rgba(17,24,39,.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+    }
+    .card h2 {
+      font-size: 1.05rem;
+      margin: 0 0 12px;
+      color: #e5e7eb;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (min-width: 640px) {
+      .row.cols-2 { grid-template-columns: 1fr 1fr; }
+      .row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+      .row.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    }
+    label {
+      font-size: .86rem;
+      color: #d1d5db;
+      margin-bottom: 6px;
+      display: block;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: var(--card2);
+      color: #f9fafb;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #052e16;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+    }
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    button.danger {
+      background: var(--danger);
+      color: white;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .kpis { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .kpi .label { color: var(--muted); font-size: .8rem; }
+    .kpi .value { font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+      margin-top: 12px;
+    }
+    th, td {
+      border-bottom: 1px solid #374151;
+      padding: 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { color: #d1d5db; font-weight: 700; }
+    td.small { color: #9ca3af; font-size: .82rem; }
+    .right { text-align: right; }
+    .muted { color: var(--muted); }
+    .chip {
+      display: inline-block;
+      background: #052e16;
+      color: #bbf7d0;
+      border: 1px solid #166534;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: .78rem;
+      margin-right: 6px;
+    }
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Controle de Reembolso por KM (Moto Própria)</h1>
+    <p class="subtitle">Depreciação + custos por km + pedágio + relatórios em CSV. Tudo salvo no navegador.</p>
+
+    <div class="grid">
+      <!-- POLÍTICA DE CUSTOS -->
+      <section class="card">
+        <h2>1) Política de custos por km</h2>
+
+        <div class="row cols-3">
+          <div>
+            <label>Valor da moto (R$)</label>
+            <input type="number" step="0.01" id="valorMoto" value="16200" />
+          </div>
+          <div>
+            <label>Valor residual (R$)</label>
+            <input type="number" step="0.01" id="valorResidual" value="2000" />
+          </div>
+          <div>
+            <label>Vida útil estimada (km)</label>
+            <input type="number" step="1" id="vidaUtilKm" value="100000" />
+          </div>
+        </div>
+
+        <div class="row cols-3">
+          <div>
+            <label>Manutenção (R$/km)</label>
+            <input type="number" step="0.001" id="manutKm" value="0.12" />
+          </div>
+          <div>
+            <label>Pneus (R$/km)</label>
+            <input type="number" step="0.001" id="pneuKm" value="0.05" />
+          </div>
+          <div>
+            <label>Combustível (R$/km)</label>
+            <input type="number" step="0.001" id="combKm" value="0.16" />
+          </div>
+        </div>
+
+        <div class="row cols-2">
+          <div>
+            <label>Modo de reembolso</label>
+            <select id="modoReembolso">
+              <option value="depreciacao">Só depreciação</option>
+              <option value="semCombustivel" selected>Depreciação + manutenção + pneus</option>
+              <option value="completo">Custo total (inclui combustível)</option>
+            </select>
+          </div>
+          <div>
+            <label>Aliquota administrativa (%) opcional</label>
+            <input type="number" step="0.01" id="aliquotaAdm" value="0" />
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button onclick="salvarPolitica()">Salvar política</button>
+          <button class="secondary" onclick="recalcularPolitica()">Recalcular</button>
+        </div>
+
+        <div class="hint">
+          <span class="chip">Depreciação/km</span>
+          <span id="depreciacaoView">R$ 0,00</span>
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          <span class="chip">Valor por km atual</span>
+          <span id="valorKmView">R$ 0,00</span>
+        </div>
+      </section>
+
+      <!-- LANÇAMENTO -->
+      <section class="card">
+        <h2>2) Lançar deslocamento</h2>
+
+        <div class="row cols-3">
+          <div>
+            <label>Data</label>
+            <input type="date" id="data" />
+          </div>
+          <div>
+            <label>Funcionário</label>
+            <input type="text" id="funcionario" placeholder="Nome do funcionário" />
+          </div>
+          <div>
+            <label>Cliente</label>
+            <input type="text" id="cliente" placeholder="Nome do cliente" />
+          </div>
+        </div>
+
+        <div class="row cols-2">
+          <div>
+            <label>Origem</label>
+            <input type="text" id="origem" placeholder="Cidade/Bairro" />
+          </div>
+          <div>
+            <label>Destino</label>
+            <input type="text" id="destino" placeholder="Cidade/Bairro" />
+          </div>
+        </div>
+
+        <div class="row cols-4">
+          <div>
+            <label>KM (só ida)</label>
+            <input type="number" step="0.1" id="kmIda" value="0" />
+          </div>
+          <div>
+            <label>Tipo percurso</label>
+            <select id="tipoPercurso">
+              <option value="idaVolta" selected>Ida e volta</option>
+              <option value="soIda">Só ida</option>
+            </select>
+          </div>
+          <div>
+            <label>Pedágio - modo</label>
+            <select id="modoPedagio" onchange="trocarModoPedagio()">
+              <option value="manual" selected>Valor total manual</option>
+              <option value="estimado">Estimado (praças x valor médio)</option>
+              <option value="zero">Sem pedágio</option>
+            </select>
+          </div>
+          <div>
+            <label>Pedágio total (R$)</label>
+            <input type="number" step="0.01" id="pedagioManual" value="0" />
+          </div>
+        </div>
+
+        <div class="row cols-3" id="estimativaPedagio" style="display:none">
+          <div>
+            <label>Nº de praças</label>
+            <input type="number" step="1" id="pracas" value="0" />
+          </div>
+          <div>
+            <label>Valor médio praça (R$)</label>
+            <input type="number" step="0.01" id="valorPraca" value="0" />
+          </div>
+          <div>
+            <label>Multiplicador percurso</label>
+            <select id="multPedagio">
+              <option value="1">Cobrar uma vez</option>
+              <option value="2" selected>Ida e volta</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button onclick="calcularLancamento()">Calcular</button>
+          <button class="secondary" onclick="salvarLancamento()">Salvar lançamento</button>
+        </div>
+
+        <div class="hint" id="resultadoCalculo">Preencha os dados e clique em “Calcular”.</div>
+      </section>
+
+      <!-- KPIs -->
+      <section class="card full">
+        <h2>3) Resumo</h2>
+        <div class="row cols-3">
+          <div>
+            <label>Filtro mês</label>
+            <input type="month" id="filtroMes" onchange="renderTabela()" />
+          </div>
+          <div>
+            <label>Filtro funcionário</label>
+            <input type="text" id="filtroFuncionario" placeholder="Todos" oninput="renderTabela()" />
+          </div>
+          <div class="buttons" style="align-items:end">
+            <button class="secondary" onclick="exportarCSV()">Exportar CSV</button>
+            <button class="danger" onclick="limparTudo()">Limpar tudo</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Total viagens</div>
+            <div class="value" id="kpiViagens">0</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Total KM</div>
+            <div class="value" id="kpiKm">0,0</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Total pedágio</div>
+            <div class="value" id="kpiPedagio">R$ 0,00</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Total reembolso</div>
+            <div class="value" id="kpiTotal">R$ 0,00</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Funcionário</th>
+              <th>Cliente</th>
+              <th>Percurso</th>
+              <th class="right">KM</th>
+              <th class="right">R$/km</th>
+              <th class="right">Pedágio</th>
+              <th class="right">Total</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const KEY_POLITICA = "km_politica_v1";
+    const KEY_LANC = "km_lancamentos_v1";
+    let ultimoCalculo = null;
+
+    function BRL(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+    function NUM(v, casas=2) {
+      return Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    }
+
+    function hojeISO() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${d.getFullYear()}-${m}-${day}`;
+    }
+
+    function mesAtualISO() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      return `${d.getFullYear()}-${m}`;
+    }
+
+    function getPolitica() {
+      const p = JSON.parse(localStorage.getItem(KEY_POLITICA) || "null");
+      if (p) return p;
+      return {
+        valorMoto: 16200,
+        valorResidual: 2000,
+        vidaUtilKm: 100000,
+        manutKm: 0.12,
+        pneuKm: 0.05,
+        combKm: 0.16,
+        modoReembolso: "semCombustivel",
+        aliquotaAdm: 0
+      };
+    }
+
+    function setPolitica(p) {
+      localStorage.setItem(KEY_POLITICA, JSON.stringify(p));
+    }
+
+    function getLancamentos() {
+      return JSON.parse(localStorage.getItem(KEY_LANC) || "[]");
+    }
+
+    function setLancamentos(arr) {
+      localStorage.setItem(KEY_LANC, JSON.stringify(arr));
+    }
+
+    function depreciacaoKm(p) {
+      const base = Math.max(0, Number(p.valorMoto) - Number(p.valorResidual));
+      const vida = Math.max(1, Number(p.vidaUtilKm));
+      return base / vida;
+    }
+
+    function valorKmPolitica(p) {
+      const dep = depreciacaoKm(p);
+      let v = dep;
+      if (p.modoReembolso === "semCombustivel") v += Number(p.manutKm) + Number(p.pneuKm);
+      if (p.modoReembolso === "completo") v += Number(p.manutKm) + Number(p.pneuKm) + Number(p.combKm);
+      v = v * (1 + Number(p.aliquotaAdm || 0) / 100);
+      return v;
+    }
+
+    function preencherPoliticaTela() {
+      const p = getPolitica();
+      document.getElementById("valorMoto").value = p.valorMoto;
+      document.getElementById("valorResidual").value = p.valorResidual;
+      document.getElementById("vidaUtilKm").value = p.vidaUtilKm;
+      document.getElementById("manutKm").value = p.manutKm;
+      document.getElementById("pneuKm").value = p.pneuKm;
+      document.getElementById("combKm").value = p.combKm;
+      document.getElementById("modoReembolso").value = p.modoReembolso;
+      document.getElementById("aliquotaAdm").value = p.aliquotaAdm;
+      recalcularPolitica();
+    }
+
+    function lerPoliticaTela() {
+      return {
+        valorMoto: Number(document.getElementById("valorMoto").value || 0),
+        valorResidual: Number(document.getElementById("valorResidual").value || 0),
+        vidaUtilKm: Number(document.getElementById("vidaUtilKm").value || 1),
+        manutKm: Number(document.getElementById("manutKm").value || 0),
+        pneuKm: Number(document.getElementById("pneuKm").value || 0),
+        combKm: Number(document.getElementById("combKm").value || 0),
+        modoReembolso: document.getElementById("modoReembolso").value,
+        aliquotaAdm: Number(document.getElementById("aliquotaAdm").value || 0),
+      };
+    }
+
+    function salvarPolitica() {
+      const p = lerPoliticaTela();
+      setPolitica(p);
+      recalcularPolitica();
+      alert("Política salva com sucesso.");
+    }
+
+    function recalcularPolitica() {
+      const p = lerPoliticaTela();
+      const dep = depreciacaoKm(p);
+      const vkm = valorKmPolitica(p);
+      document.getElementById("depreciacaoView").textContent = BRL(dep);
+      document.getElementById("valorKmView").textContent = BRL(vkm);
+    }
+
+    function trocarModoPedagio() {
+      const modo = document.getElementById("modoPedagio").value;
+      document.getElementById("estimativaPedagio").style.display = modo === "estimado" ? "grid" : "none";
+      document.getElementById("pedagioManual").disabled = modo !== "manual";
+    }
+
+    function calcularPedagio() {
+      const modo = document.getElementById("modoPedagio").value;
+      if (modo === "zero") return 0;
+      if (modo === "manual") return Number(document.getElementById("pedagioManual").value || 0);
+      const pracas = Number(document.getElementById("pracas").value || 0);
+      const valorPraca = Number(document.getElementById("valorPraca").value || 0);
+      const mult = Number(document.getElementById("multPedagio").value || 1);
+      return pracas * valorPraca * mult;
+    }
+
+    function calcularLancamento() {
+      const p = getPolitica();
+      const valorKm = valorKmPolitica(p);
+
+      const kmIda = Number(document.getElementById("kmIda").value || 0);
+      const tipo = document.getElementById("tipoPercurso").value;
+      const fator = tipo === "idaVolta" ? 2 : 1;
+      const kmTotal = kmIda * fator;
+
+      const pedagio = calcularPedagio();
+      const valorKmTotal = kmTotal * valorKm;
+      const total = valorKmTotal + pedagio;
+
+      ultimoCalculo = {
+        data: document.getElementById("data").value || hojeISO(),
+        funcionario: document.getElementById("funcionario").value.trim(),
+        cliente: document.getElementById("cliente").value.trim(),
+        origem: document.getElementById("origem").value.trim(),
+        destino: document.getElementById("destino").value.trim(),
+        kmIda, fator, kmTotal,
+        valorKm,
+        valorKmTotal,
+        pedagio,
+        total,
+        modoReembolso: p.modoReembolso
+      };
+
+      document.getElementById("resultadoCalculo").innerHTML = `
+        <strong>Prévia:</strong> KM total <strong>${NUM(kmTotal,1)}</strong> × ${BRL(valorKm)}
+        = <strong>${BRL(valorKmTotal)}</strong> + pedágio <strong>${BRL(pedagio)}</strong>
+        → <strong>${BRL(total)}</strong>
+      `;
+    }
+
+    function salvarLancamento() {
+      if (!ultimoCalculo) {
+        alert("Calcule o lançamento antes de salvar.");
+        return;
+      }
+      if (!ultimoCalculo.funcionario) {
+        alert("Preencha o nome do funcionário.");
+        return;
+      }
+      const arr = getLancamentos();
+      arr.push({ id: Date.now(), ...ultimoCalculo });
+      setLancamentos(arr);
+      renderTabela();
+      alert("Lançamento salvo.");
+    }
+
+    function excluirLancamento(id) {
+      const arr = getLancamentos().filter(x => x.id !== id);
+      setLancamentos(arr);
+      renderTabela();
+    }
+
+    function renderTabela() {
+      const mes = document.getElementById("filtroMes").value;
+      const fFunc = document.getElementById("filtroFuncionario").value.trim().toLowerCase();
+
+      let arr = getLancamentos();
+      if (mes) arr = arr.filter(x => (x.data || "").startsWith(mes));
+      if (fFunc) arr = arr.filter(x => (x.funcionario || "").toLowerCase().includes(fFunc));
+
+      const tbody = document.getElementById("tbody");
+      tbody.innerHTML = "";
+
+      let totalKm = 0, totalPed = 0, totalReemb = 0;
+
+      arr.forEach(x => {
+        totalKm += Number(x.kmTotal || 0);
+        totalPed += Number(x.pedagio || 0);
+        totalReemb += Number(x.total || 0);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${x.data || ""}</td>
+          <td>${x.funcionario || ""}</td>
+          <td>${x.cliente || ""}</td>
+          <td class="small">${(x.origem || "-")} → ${(x.destino || "-")}</td>
+          <td class="right">${NUM(x.kmTotal,1)}</td>
+          <td class="right">${BRL(x.valorKm)}</td>
+          <td class="right">${BRL(x.pedagio)}</td>
+          <td class="right"><strong>${BRL(x.total)}</strong></td>
+          <td><button class="danger" onclick="excluirLancamento(${x.id})">Excluir</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("kpiViagens").textContent = arr.length;
+      document.getElementById("kpiKm").textContent = NUM(totalKm,1);
+      document.getElementById("kpiPedagio").textContent = BRL(totalPed);
+      document.getElementById("kpiTotal").textContent = BRL(totalReemb);
+    }
+
+    function exportarCSV() {
+      const arr = getLancamentos();
+      if (!arr.length) {
+        alert("Não há lançamentos para exportar.");
+        return;
+      }
+      const headers = [
+        "data","funcionario","cliente","origem","destino","km_ida","fator","km_total",
+        "valor_por_km","valor_km_total","pedagio","total","modo_reembolso"
+      ];
+      const linhas = [headers.join(";")];
+      arr.forEach(x => {
+        const l = [
+          x.data, x.funcionario, x.cliente, x.origem, x.destino,
+          x.kmIda, x.fator, x.kmTotal,
+          x.valorKm, x.valorKmTotal, x.pedagio, x.total, x.modoReembolso
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+        linhas.push(l.join(";"));
+      });
+      const csv = linhas.join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `reembolso_km_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function limparTudo() {
+      if (!confirm("Isso apaga política e todos os lançamentos. Confirmar?")) return;
+      localStorage.removeItem(KEY_POLITICA);
+      localStorage.removeItem(KEY_LANC);
+      preencherPoliticaTela();
+      renderTabela();
+      document.getElementById("resultadoCalculo").textContent = "Dados apagados.";
+    }
+
+    function init() {
+      document.getElementById("data").value = hojeISO();
+      document.getElementById("filtroMes").value = mesAtualISO();
+      preencherPoliticaTela();
+      trocarModoPedagio();
+      renderTabela();
+    }
+
+    init();
+  </script>
+</body>
+</html>
